@@ -23,13 +23,13 @@ def sync(
         callback=validate_date_str,
         help="开始日期，格式: YYYYMMDD；省略则执行增量更新",
     ),
-    end_date: Optional[str] = typer.Option(
-        None,
-        "-e",
-        "--end-date",
-        callback=validate_date_str,
-        help="结束日期，格式: YYYYMMDD，可选",
-    ),
+    # end_date: Optional[str] = typer.Option(
+    #     None,
+    #     "-e",
+    #     "--end-date",
+    #     callback=validate_date_str,
+    #     help="结束日期，格式: YYYYMMDD，可选",
+    # ),
 ):
     """同步 Tushare 数据。
 
@@ -63,10 +63,10 @@ def sync(
         return
 
     # 全量/区间同步路径（保留原有行为）
-    typer.echo(f"🚀 准备同步数据: start_date={start_date}, end_date={end_date}")
+    typer.echo(f"🚀 准备同步数据: start_date={start_date}")
     try:
         service = TushareDataService()
-        service.sync_data(start_date, end_date)
+        service.sync_data(start_date)
         typer.echo("✅ 数据同步完成")
     except DataSyncError as e:
         console.print(f"[red]❌ 同步过程发生致命错误: {e}[/red]", soft_wrap=True)

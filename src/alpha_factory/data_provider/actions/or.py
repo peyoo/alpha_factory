@@ -1,6 +1,6 @@
 import polars as pl
 
-from alpha_factory.data_provider.factorsprocessor import FactorsComposite
+from alpha_factory.data_provider.action import FactorsComposite
 
 
 class Or(FactorsComposite):

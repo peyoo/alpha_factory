@@ -7,7 +7,7 @@ import math
 
 import polars as pl
 
-from alpha_factory.data_provider.factorsprocessor import FactorsPreProcessor
+from alpha_factory.data_provider.action import FactorsPreProcessor
 from alpha_factory.utils.schema import F
 
 

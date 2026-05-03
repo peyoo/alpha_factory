@@ -3,7 +3,7 @@
 import numpy as np
 import polars as pl
 
-from alpha_factory.data_provider.prcoessors.ortho import SymmetricOrtho
+from alpha_factory.data_provider.actions.ortho import SymmetricOrtho
 from alpha_factory.utils.schema import F
 
 

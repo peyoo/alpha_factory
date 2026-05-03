@@ -253,8 +253,8 @@ def quant_opt(
     )
 
     # 构建预计算 actions：因子预处理 + 无动态参数的条件 And/Or 聚合（所有 trial 共享）
-    from alpha_factory.data_provider.factorsprocessor import FactorsPreProcessor
-    from alpha_factory.data_provider.prcoessors import And, Or
+    from alpha_factory.data_provider.action import FactorsPreProcessor
+    from alpha_factory.data_provider.actions import And, Or
 
     def _g_names(g):
         return [c.name for c in g if c.expression.strip()]

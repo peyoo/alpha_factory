@@ -7,9 +7,9 @@ from __future__ import annotations
 import pytest
 import polars as pl
 
-from alpha_factory.data_provider.factorsprocessor import (
+from alpha_factory.data_provider.action import (
     FactorsPreProcessor,
-    _resolve_action_function,
+    _resolve_pre_process_function,
 )
 from alpha_factory.utils.schema import F
 
@@ -19,24 +19,24 @@ class TestResolveActionFunction:
 
     def test_resolve_custom_function_from_pre_process_actions(self) -> None:
         """测试从 pre_process_actions 模块查找自定义函数"""
-        func = _resolve_action_function("my_cs_mad_zscore_resid")
+        func = _resolve_pre_process_function("my_cs_mad_zscore_resid")
         assert callable(func)
         assert func.__name__ == "my_cs_mad_zscore_resid"
 
     def test_resolve_function_from_polars_ta_wq(self) -> None:
         """测试从 polars_ta.wq 模块查找标准函数"""
-        func = _resolve_action_function("cs_mad_zscore_resid")
+        func = _resolve_pre_process_function("cs_mad_zscore_resid")
         assert callable(func)
 
     def test_resolve_invalid_function_name_raises_error(self) -> None:
         """测试无效函数名抛出 ValueError"""
         with pytest.raises(ValueError, match="无法解析预处理函数"):
-            _resolve_action_function("nonexistent_function_xyz")
+            _resolve_pre_process_function("nonexistent_function_xyz")
 
     def test_resolve_prioritizes_pre_process_actions(self) -> None:
         """测试 pre_process_actions 模块优先级高于 polars_ta.wq"""
         # my_cs_mad_zscore_resid 仅在 pre_process_actions 中定义
-        func = _resolve_action_function("my_cs_mad_zscore_resid")
+        func = _resolve_pre_process_function("my_cs_mad_zscore_resid")
         assert func.__name__ == "my_cs_mad_zscore_resid"
 
 

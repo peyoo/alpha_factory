@@ -128,6 +128,21 @@ class TradeCalendarManager:
             return False
         return self._trade_days_cache[idx] == date_val
 
+    def trading_date(self, date_val: datetime.date) -> Optional[datetime.date]:
+        """获取输入日期对应的交易日（如果输入是非交易日则返回前一个交易日）。"""
+        if self._trade_days_cache is None or self._trade_days_cache.len() == 0:
+            return None
+
+        idx = self._trade_days_cache.search_sorted(date_val)
+        if idx >= self._trade_days_cache.len():
+            return self._trade_days_cache[-1]
+        if self._trade_days_cache[idx] == date_val:
+            return date_val
+        elif idx > 0:
+            return self._trade_days_cache[idx - 1]
+        else:
+            return None
+
     def offset(self, date_val: datetime.date, n: int) -> Optional[datetime.date]:
         """
         核心功能：基于交易日的快速偏移计算。

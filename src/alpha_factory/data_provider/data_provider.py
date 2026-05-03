@@ -14,7 +14,7 @@ from expr_codegen import codegen_exec
 
 
 from alpha_factory.data_provider import TushareDataService
-from alpha_factory.data_provider.factorsprocessor import FactorsAction
+from alpha_factory.data_provider.action import FactorsAction
 from alpha_factory.data_provider.pool import PoolUniverse
 from alpha_factory.data_provider.stock_assets_manager import StockAssetsManager
 from alpha_factory.config.base import settings
@@ -149,6 +149,8 @@ class DataProvider:
             (pool_data_lf, pool_cache_path) — pool 级缓存始终生效。
         """
         # 优先查询内存缓存（pool_data_in_memory=True 时生效，同时跳过哈希计算）
+        # 主要用于遗传算法等同一 pool 多次调用 load_pool_data 的场景，避免重复磁盘 I/O 和哈希计算
+        # 这里省去了pool的对比，所以diao用者需要保证同一会话内对同一 pool 的调用时，pool 对象保持一致
         if self.pool_data_in_memory and self._pool_memory_cache is not None:
             logger.info("⚡ 命中内存缓存，直接复用 pool 基础数据")
             return self._pool_memory_cache

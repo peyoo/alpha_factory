@@ -282,8 +282,8 @@ class StrategyConfig(BaseModel):
         此方法只处理每 trial 变化的部分。
         """
         import polars as pl
-        from alpha_factory.data_provider.factorsprocessor import FactorsRankComposite
-        from alpha_factory.data_provider.prcoessors import And, Or
+        from alpha_factory.data_provider.action import FactorsRankComposite
+        from alpha_factory.data_provider.actions import And, Or
         from alpha_factory.cli.opt import _COMPOSITE_COL
 
         df: pl.DataFrame = base_df
@@ -346,11 +346,11 @@ class StrategyConfig(BaseModel):
         if self.opt_mode:
             return []
 
-        from alpha_factory.data_provider.factorsprocessor import (
+        from alpha_factory.data_provider.action import (
             FactorsPreProcessor,
             FactorsRankComposite,
         )
-        from alpha_factory.data_provider.prcoessors import And, Or
+        from alpha_factory.data_provider.actions import And, Or
         from alpha_factory.cli.opt import _COMPOSITE_COL
 
         actions: List = []

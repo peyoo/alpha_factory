@@ -1,4 +1,4 @@
-"""Factors processors package.
+"""FactorsLibrary processors package.
 
 导出 And/Or 合成器及其他处理器。
 """

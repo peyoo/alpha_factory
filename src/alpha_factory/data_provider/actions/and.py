@@ -1,7 +1,7 @@
 import polars as pl
 
 
-from alpha_factory.data_provider.factorsprocessor import (
+from alpha_factory.data_provider.action import (
     FactorsComposite,
 )
 

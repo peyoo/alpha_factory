@@ -3,7 +3,7 @@ import polars_ds as pds
 import polars_ols as pls
 from polars_ols.least_squares import OLSKwargs
 
-from alpha_factory.data_provider.factorsprocessor import FactorsAction
+from alpha_factory.data_provider.action import FactorsAction
 from alpha_factory.utils.schema import F
 
 

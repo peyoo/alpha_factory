@@ -20,7 +20,7 @@ from alpha_factory.cli.opt import (
     compute_ann_ret,
     softmax_weights,
 )
-from alpha_factory.data_provider.factorsprocessor import FactorsRankComposite
+from alpha_factory.data_provider.action import FactorsRankComposite
 from alpha_factory.cli.main import app
 from alpha_factory.config.strategy import StrategyConfig
 

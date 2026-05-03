@@ -15,8 +15,17 @@ def _softmax_weights(x: np.ndarray) -> np.ndarray:
 
 
 class FactorsAction:
+    """
+    因子处理器基类，定义了因子处理器的基本接口和通用逻辑
+    当前主要包含以下功能：
+    1. 因子预处理。
+    2. 因子合成。
+    3. 标签因子生成。
+
+    """
+
     def __init__(self, factors: List[str] | str):
-        # 待处理的因子
+        # 待处理的因子。或者待生成的因子名
         # 可以为字符串（正则表达式）或列表（明确列名）
         self.factors = factors
 
@@ -35,7 +44,7 @@ class FactorsAction:
         raise NotImplementedError("Subclasses must implement the process method")
 
 
-def _resolve_action_function(action_name: str) -> Callable[[pl.Expr], pl.Expr]:
+def _resolve_pre_process_function(action_name: str) -> Callable[[pl.Expr], pl.Expr]:
     """
     从字符串名称解析为可调用函数对象。
     优先从 pre_process_actions 模块查找，再从 polars_ta.wq 模块查找。
@@ -50,7 +59,7 @@ def _resolve_action_function(action_name: str) -> Callable[[pl.Expr], pl.Expr]:
         ValueError: 如果函数名无法解析
     """
     candidate_modules = [
-        "alpha_factory.data_provider.prcoessors.pre_process_actions",
+        "alpha_factory.data_provider.actions.pre_process_actions",
         "polars_ta.wq",
     ]
 
@@ -67,6 +76,35 @@ def _resolve_action_function(action_name: str) -> Callable[[pl.Expr], pl.Expr]:
         f"无法解析预处理函数 '{action_name}'。"
         f"请确保该函数定义在 'pre_process_actions' 或 'polars_ta.wq' 模块中。"
     )
+
+
+class NewFactors(FactorsAction):
+    """新因子生成器，继承自 FactorsAction，重写 process 方法实现新因子生成"""
+
+    def __init__(self, factors: List[str]):
+        super().__init__(factors)
+
+
+class LabelsFactors(NewFactors):
+    """
+    标签因子生成器，继承自 NewFactors，重写 process 方法实现标签因子生成
+    生成的标签因子列名为函数名。一个函数生成一个标签因子，函数可以是任意接受 pl.LazyFrame 作为输入并返回 pl.LazyFrame 的函数。
+
+    """
+
+    def __init__(self, factors: List[Callable[[pl.LazyFrame], pl.LazyFrame]]):
+        self.actions = factors
+        self.names = [a.__name__ for a in factors]
+        super().__init__(self.names)
+
+    @property
+    def selected_cols(self) -> List[str]:
+        return self.names
+
+    def process(self, lf: pl.LazyFrame) -> pl.LazyFrame:
+        for action in self.actions:
+            lf = action(lf)
+        return lf
 
 
 class FactorsComposite(FactorsAction):
@@ -121,7 +159,7 @@ class FactorsPreProcessor(FactorsAction):
         for action in actions:
             if isinstance(action, str):
                 # 字符串函数名，需要解析
-                self.actions.append(_resolve_action_function(action))
+                self.actions.append(_resolve_pre_process_function(action))
             else:
                 # 已经是函数对象
                 self.actions.append(action)
@@ -249,24 +287,3 @@ class FactorsRankComposite(FactorsComposite):
         composite_expr = pl.sum_horizontal(terms)
 
         return lf.with_columns(composite_expr.alias(self.name)).collect()
-
-
-# class FactorsProcessor:
-#     def __init__(self, factors: List[str] | str, name: str):
-#         # 合成后的因子名，默认为None，表示不修改列名（不合成，不生成新列）
-#         self.name = name
-#         # 待处理的因子，默认为 None，表示处理所有列（不筛选）
-#         # 也可以为字符串（正则表达式）或列表（明确列名）
-#         self.factors = factors
-#
-#     def process(self, df: pl.DataFrame) -> pl.DataFrame:
-#         return df
-#
-#     def _cols_to_process(self, df: pl.DataFrame) -> List[str]:
-#         if self.factors is None:
-#             return df.columns
-#         elif isinstance(self.factors, str):
-#             pattern = re.compile(self.factors)
-#             return [c for c in df.columns if pattern.match(c)]
-#         else:
-#             return [c for c in self.factors if c in df.columns]
