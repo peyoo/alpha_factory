@@ -33,44 +33,38 @@
 ## 3. 详细目录规范
 ```text
 alpha_factory/
-├── config/                # 环境变量与 API Tokens (config.yaml, .env)
-├── docs/                  # 文档体系 (spec.md, progress.txt)
-├── data/                  # 离线数据中心
-│   ├── raw/               # Tushare 原始落地数据
-│   └── warehouse/         # Polars 优化后的 Parquet 数据库
-├── alpha/                 # 源代码
-│   ├── data_provider/     # Tushare 接口逻辑
-│   ├── engine/            # polars_ta 封装与代码生成模板
+├── src/alpha_factory/     # 源代码（src-layout，Python 3.11）
+│   ├── cli/               # Typer 命令行入口（main.py 注册 quant 子命令）
+│   ├── config/            # Pydantic 策略与表达式条件配置
+│   ├── data_provider/     # Tushare 同步、清洗、因子计算、基准库
+│   ├── evaluation/        # 单因子分析、批量评估、回测
 │   ├── gp/                # DEAP 遗传进化逻辑
 │   ├── ml/                # 机器学习，LightGBM 模型集成
-│   ├── evaluation/        # 因子评价模块
-│   ├── backtest/          # 回测框架
-│   └── utils/             # 统一配置加载、日志管理
-├── output/                # 统一产出
-│   ├── codegen/           # GP 生成的因子代码
-│   ├── logs/              # 每日运行日志
-│   ├── models/            # 训练好的模型权重
-│   └── reports/           # AlphaInspect HTML 报告
+│   ├── polars/            # 截面算子与中性化
+│   ├── patch/             # 第三方库补丁
+│   └── utils/             # 日志、schema 等工具
+├── expression/            # 因子表达式库（alpha101/alpha191/jq_*）
+├── data/                  # 离线数据中心（gitignore）
+│   ├── raw/               # Tushare 原始 HDF 数据
+│   └── warehouse/         # Parquet 数据库（unified_factors 按年分区、benchmarks）
+├── docs/                  # 文档体系（PRD.md、BENCHMARK_GUIDE.md、progress.txt）
+├── scripts/               # 开发验证与演示脚本
+├── output/                # 运行产出（报告、日志、模型，gitignore）
 ├── tests/                 # 单元测试与环境验证
-└── manage.py              # 平台总调度入口
+├── pyproject.toml         # 依赖与 `quant` 命令行入口声明
+└── uv.lock                # 依赖锁定文件
 ```
 
 ## 4. 关键流程 (Workflow)
-- **数据就绪**：运行 `manage.py --sync`，从 Tushare 同步数据并转化为 Parquet。
-- **挖掘启动**：配置 `spec.md` 中的搜索空间，运行 `manage.py --mine` 开始进化。
+- **数据就绪**：运行 `uv run quant sync`，从 Tushare 同步数据并转化为 Parquet。
+- **因子评估**：运行 `uv run quant eval` / `quant evals`，批量计算 IC、分位收益等指标。
+- **回测**：运行 `uv run quant bt` 或 `quant pure`，基于策略配置生成交易并进行回测。
+- **挖掘启动**：运行 `uv run quant gp`，在搜索空间中进化表达式。
 - **代码落盘**：`expr_codegen` 自动在 `output/codegen/` 生成新的因子模块。
-- **模型合成**：调用 `alpha/models/` 对选定因子进行 LightGBM 训练。
-- **可视化审计**：运行 AlphaInspect，在浏览器查看因子的实战表现。
+- **模型合成**：运行 `uv run quant ml`，对选定因子进行 LightGBM 训练。
+- **交易分析**：运行 `uv run quant trades`，输出 SHAP 诊断与 HTML 报告。
 
 ## 5. 验收标准
 - **性能**：处理全市场（5000+支股票）日线数据，因子计算耗时 < 1 秒。
 - **合规**：所有路径引用必须符合 `pathlib` 规范，API Key 不得出现在代码库。
 - **稳定性**：支持断点计算，即 GP 挖掘中断后可根据 `log/` 缓存恢复。
-
-## 💡 下一步行动计划
-这份需求文档现在可以作为你 AI 开发的 “总纲”。
-
-建议从“数据层”开始构建： 你想让我为你生成 `alpha/data_provider/tushare_to_parquet.py` 的核心代码吗？它将实现：
-1. Tushare API 的高效请求。
-2. 自动转换为 Polars DataFrame。
-3. 按照 `_DATE_` 和 `_ASSET_` 排序并保存为极速 Parquet。

@@ -34,6 +34,13 @@ uv sync
 uv run pytest -q
 ```
 
+4. 使用命令行工具：
+
+```bash
+uv run quant --help
+# 常用子命令：sync / eval / evals / bt / pure / gp / group / ml / opt / trades / clean
+```
+
 ## 常用命令对照（Poetry -> uv）
 - 添加依赖：
   - 旧：`poetry add <pkg>`
@@ -67,8 +74,8 @@ python -m uv run pytest -q
 ```
 
 ## 注意事项
-- 系统级二进制依赖（如 `ta-lib`、某些 MKL/BLAS 绑定）可能无法在所有平台通过 PyPI wheel 安装。若遇到此类包，请在 CI/部署环境使用 Conda 或系统包管理器安装所需系统依赖；历史的 Conda 参考文件已保留在 `backup/migrate-to-uv/`。
-- `pyproject.toml` 已迁移为 PEP-621 的 `[project]` 格式，仓库中使用 `uv.lock` 作为依赖锁定文件。
+- 系统级二进制依赖（如 `ta-lib`、某些 MKL/BLAS 绑定）可能无法在所有平台通过 PyPI wheel 安装。若遇到此类包，请在 CI/部署环境使用 Conda 或系统包管理器安装所需系统依赖。
+- `pyproject.toml` 使用 PEP-621 的 `[project]` 格式，仓库中使用 `uv.lock` 作为依赖锁定文件。
 
 ## 参考文档
-- `docs/PRD.md`, `docs/code-style.md`, `docs/deps-audit.md`
+- [docs/PRD.md](docs/PRD.md)、[docs/BENCHMARK_GUIDE.md](docs/BENCHMARK_GUIDE.md)、[docs/code-style.md](docs/code-style.md)、[docs/progress.txt](docs/progress.txt)

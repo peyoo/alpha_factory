@@ -1,262 +1,40 @@
 # 项目进度 (Project Progress)
 
 ## 状态总览
-*   **最后更新**: 2026-02-10
-*   **当前阶段**: 数据接入层 V2 完整实现，次要修复与 CLI 增强已合并。
+* **最后更新**: 2026-12-19
+* **当前阶段**: 数据层、评估层、挖掘层、ML 层与 CLI 均已成型；`uv run pytest -q` 共 171 个测试全部通过，`ruff check` 无错误。
 
-## 已完成 (Completed)
-### 1. 项目初始化
-- [√] 初始化 Git 仓库与 `.gitignore` 配置。
-- [√] 建立符合规范的项目目录结构 (`alpha/`, `data/`, `output/`, `tests/`, `config/`)。
-- [√] 创建 `requirements.txt` 并完成环境依赖安装。
-- [√] 配置 `.env` 环境变量文件。
+## 架构现状（src-layout）
+- `src/alpha_factory/cli/`：Typer 入口 `quant`（`main.py`），子命令 `sync / eval / evals / bt / pure / gp / group / ml / opt / trades / clean / status`。
+- `src/alpha_factory/config/`：Pydantic 策略与表达式条件配置（`strategy.py`、`base.py`）。
+- `src/alpha_factory/data_provider/`：`DataProvider` 门面、`UnifiedFactorBuilder`（清洗逻辑拆至 `_data_cleaner.py`）、`TushareDataService`、`HDF5CacheManager`、股票池 `pool.py`、标签 `label.py`、基准 `benchmark.py` + `benchmarks/{hs300,micro_cap}.py`、因子动作 `action.py` + `actions/`（rank / and / or / ortho / pre_process）、`joins/`。
+- `src/alpha_factory/evaluation/`：
+  - `single/`：单因子分析、分位指标、换手衰减；
+  - `batch/`：`full_metrics`、`ic_summary`、`ic_decay`、`turnover_decay`、`overlap`、`cluster`；
+  - `backtest/`：`quick_daily.py`、`daily_evolving.py`、`period.py`、`utils.py`；
+  - `analysis/`：收益与交易分析。
+- `src/alpha_factory/gp/`：DEAP 遗传编程（`GPDeapGenerator`、原语、依赖分析、EA）。
+- `src/alpha_factory/ml/`：LightGBM 时序交叉验证（`gbm.py`）与降维（`dim_reduction.py`）。
+- `src/alpha_factory/polars/`：截面算子 `cs.py`、中性化 `neutralize.py`。
+- `src/alpha_factory/patch/`：DEAP / expr_codegen 补丁。
 
-### 2. 文档体系 (Documentation)
-- [√] **PRD**: 产品需求文档格式化与定稿 (`docs/PRD.md`)。
-- [√] **Code Style**: 代码风格规范 (`docs/code-style.md`)。
-- [√] **Copilot Instructions**: 完成 Copilot 角色与上下文设定 (`.github/copilot-instructions.md`)。
-- [√] **Specs**:
-    - 基础设施层规格 (`docs/specs/tech-spec-infrastructure.md`)。
-    - 数据接入层规格 (`docs/specs/tech-spec-data_provider.md`)。
-    - 遗传规划层规格 (`docs/specs/tech-spec-gp.md`)。
+## 数据与表达式
+- 原始数据：`data/raw/*.h5`（daily、adj_factor、daily_basic、st、suspend_d、stk_limit、disclosure 等）。
+- 仓库数据：`data/warehouse/unified_factors/{year}.parquet`、`data/warehouse/benchmarks/{HS300,MicroCap}.parquet`、`trade_calendar.parquet`、`stock_assets.parquet`。
+- 表达式库：`expression/alpha101.txt`、`alpha191.txt`、`jq_emotion.txt`、`jq_momment.txt`、`jq_risk.txt`、`jq_technical.txt`。
 
-### 3. 基础设施层 (Infrastructure)
-- [√] 实现配置管理模块 `alpha.utils.config` (基于 `pydantic-settings`)。
-- [√] 实现日志管理模块 `alpha.utils.logger` (基于 `loguru`)。
-- [√] 完成源代码目录重构 (`src` -> `alpha`) 及全项目引用修正。
-- [√] 配置 Git 开发流 (Pre-commit hooks, Commit style, Strict ignore)。
+## 近期完成（2026-04 ~ 2026-12）
+- [√] 基准数据系统：`Benchmark` 基类、`HS300Benchmark`、`MicroCapBenchmark`，支持增量同步与统计指标加载，详见 `docs/BENCHMARK_GUIDE.md`。
+- [√] 引入 `Feature` dataclass 描述因子库 schema，`FactorsLibrary.schema` 改为 `list[Feature]`，注册表重命名为 `_library_registry`。
+- [√] 新增逻辑 AND/OR 动作、对称正交化（`actions/ortho.py`）与预处理器（`actions/pre_processor.py`、`pre_process_actions.py`）。
+- [√] 重构优化（`docs/plans/2026-04-08-重构优化*.md`）：
+  - 提取 `cli/_loader.py` 统一 pool 解析与 DataProvider 加载；
+  - 拆分 `cli/trades.py` 为 `trades.py` + `_trades_viz.py` + `_trades_html.py`；
+  - 清洗算子提取到 `data_provider/_data_cleaner.py`（`DataCleanerMixin`）；
+  - 验收：全量测试与 ruff 通过。
+- [√] 文档同步：PRD 目录结构与流程、README、copilot 指引更新至实际代码。
 
-### 4. 数据接入层 (Data Provider) - ✅ V2 完整实现 + 测试通过
-- [√] V1 旧架构完成（schema, cleaner, reader 模块）。
-- [√] V2 新架构（四层 ETL）:
-  - [√] **L1 缓存层**: `HDF5CacheManager` (data/raw/{source}.h5) - Pandas DataFrame 热缓存 (0.05s)
-  - [√] **L3 ETL 层**: `UnifiedFactorBuilder` (五步清洗→对齐→计算→验证)
-  - [√] **L2 仓库层**: Parquet 按年分区 (data/warehouse/unified_factors/{year}.parquet)
-  - [√] **L4 读取层**: `DataProvider` 统一接口 (pl.LazyFrame)
-- [√] **API 优化**:
-  - [√] `RateLimiter`: 自动限流控制 (VIP: 75ms, Free: 300ms)
-  - [√] **按日期全市场批量获取** (禁止按股票循环)
-    - API 配额: 1,260,000 → 1,260 次 (减少 99.98%)
-    - 同步耗时: 26 小时 → 20 秒 (减少 99.97%)
-- [√] `TushareDataService` 完整实现:
-  - `sync_daily_bars()` - 日线行情 (按日期全市场)
-  - `sync_adj_factors()` - 复权因子
-  - `sync_daily_basic()` - 估值指标
-  - `sync_market_status()` - 停牌/涨跌停
-  - `daily_update()` - 增量日频更新
-- [Test] data_provider V2 - ✓✓✓ Pass (15/15 核心测试通过)
-  - RateLimiter: 3/3 ✓ (VIP/Free 间隔, 等待机制)
-  - HDF5CacheManager: 3/3 ✓ (保存/加载/清理)
-  - TushareDataService: 5/5 ✓ (日期验证, 交易日生成, 按日期全市场 API)
-
-### 5. 池子定义改进 (Pool Definition Optimization) - ✅ 完成
-- [√] **问题诊断**: 识别出后 3 个嵌套因子性能差的根本原因
-  - 原因：先排名（包含停牌股）→ 后过滤 → 导致稀疏日期下排名分布扭曲
-  - 影响：`ts_rank(cs_rank_mask(...))` 等嵌套因子获得低质量输入
-- [√] **改进方案**: 改为先过滤坏数据，后对干净数据排名
-  - 修改文件：`alpha/data_provider/pool.py` 中 `main_small_pool()` 函数
-  - 关键改动：将 `IS_ST`, `IS_SUSPENDED`, `IS_UP_LIMIT`, `IS_DOWN_LIMIT` 过滤提前到排名之前
-- [√] **验证测试**: 创建诊断脚本验证改进效果
-  - `tests/test_pool_improvement.py` - 详细诊断脚本
-  - `tests/test_pool_logic_simple.py` - 简单验证脚本
-  - `tests/test_factor_improvement.py` - 因子性能对比脚本
-- [√] **文档**: 创建详细改进说明 (`docs/POOL_IMPROVEMENT.md`)
-- [Test] 池子定义改进 - ✓ Pass (逻辑验证通过)
-  - 坏数据过滤：完全过滤，无坏数据在池内 ✓
-  - 排名稳定性：基于干净数据，分布均匀 ✓
-  - 每日池内股票数：波动减少，稳定接近 800 ✓
-
-**预期效果**：
-  • 嵌套因子性能恢复 20-50%
-  • cs_rank_mask() 输出分布更均匀
-  • ts_rank(cs_rank_mask(...)) 时间序列特性稳定
-  - UnifiedFactorBuilder: 2/2 ✓ (日线清洗, 数据验证)
-  - DataProvider: 2/2 ✓ (加载数据, 可用日期)
-- [√] 文档更新: 补充按日期全市场策略说明
-- [√] 示例代码: `examples/sync_data_example.py`
-
-### 5. 测试驱动工作流 (TDD Workflow) - ✅ 完全就绪
-- [√] 升级 Copilot 指引的 5 步工作流。
-- [√] 上下文对齐: 添加 tests/README.md 和回归测试要求。
-- [√] 任务拆解: 每步必须包含验证点。
-- [√] 合规编码: 强制附带最小可运行测试 (MRE) 和断言。
-- [√] 边缘测试: 量化特定场景 (停牌、涨跌停、退市、精度)。
-- [√] 进度归档: 测试报告格式统一。
-- [√] 创建 tests/README.md 定义完整的测试规范。
-- [√] 创建 tests/conftest.py 提供 Mock 数据生成器和断言工具。
-
-### 6. 数据同步策略优化 (Data Sync Strategy Optimization) - ✅ 完成于 2026-01-19
-- [√] 将日线行情同步从"按股票循环"改为"逐日获取全市场"
-  - 每日一次API调用获取全市场，而非每只股票一次调用
-  - 显著减少API请求次数，避免触发Tushare限流
-  - 更符合增量更新业务逻辑
-- [√] 实现自适应限流器 (RateLimiter)
-  - VIP模式: 每分钟800请求，实际使用150ms间隔(≈400请求/分钟)
-  - 普通模式: 每分钟200请求，300ms间隔
-  - 自动检测限流错误并降速
-  - 支持自动重试机制
-- [√] ST和停牌状态采用逐日获取策略
-  - 每日调用一次获取全市场ST股票
-  - 每日调用一次获取停牌状态
-  - 涨跌停价使用一次性批量获取
-- [√] 更新技术规格文档 (docs/specs/tech-spec-data_provider.md)
-  - 详细说明新的逐日获取策略
-  - 记录限流处理机制
-  - 定义增量更新模式
-
-### 7. 临时文件管理与清理 (Temporary Assets Management) - ✅ 完成于 2026-01-19
-- [√] 更新 Copilot 指引中的临时文件处理规范
-  - 添加了修复工具分类(3-7天生命周期)
-  - 完善了编写规则和追踪性要求
-  - 建立了完整的清理工作流(4个阶段)
-  - 定义了关键检查清单
-- [√] 创建临时文件管理框架 (在 scratch/ 中)
-  - TEMP_TASK_TRACKER.md: 任务追踪
-  - TEMP_REPAIR_GUIDE.md: 修复操作指南
-  - CLEANUP_GUIDE.md: 清理执行手册
-  - 所有临时文件标注保留期限(2026-01-26)
-- [√] 确定了待清理文件清单
-  - 临时文档7个(位于 docs/)
-  - 临时脚本6个(位于 scripts/)
-  - 生产代码修改3个(已提交Git)
-
-### 8. 代码修复与测试用例更新 (Code Fixes & Test Updates) - ✅ 完成于 2026-01-19
-- [√] 修复 tushare_source.py 中的代码问题
-  - 删除了 sync_market_status 中的重复代码块
-  - 修正了异常处理结构错误
-  - 移除未使用的 ThreadPoolExecutor 导入
-  - 代码通过Python语法检查: No errors found
-- [√] 更新测试用例以适配新架构
-  - 修改 mock_daily_bars 返回 pd.DataFrame(匹配Tushare API格式)
-  - 添加 import pandas as pd
-  - 更新 TestCleaner 中的测试用例
-  - 添加 mock_calendar_df, mock_stock_basic_df fixtures
-  - 修正日历列名断言为 is_trading_day
-- [√] 创建修复总结文档
-  - 详细记录所有修复的错误和原因
-  - 验证修复结果
-  - 提供后续测试指南
-
-### 9. 日因子缓存系统 (Daily Factors Cache System) - ✅ 完成于 2026-01-19
-- [√] 实现本地缓存管理 (`DayFactorsCache`)
-  - Parquet 格式存储（高效、跨平台）
-  - 自动按年月目录分组
-  - 元数据追踪（更新时间、行数、列数）
-  - 支持增量清理和缓存统计
-- [√] 实现因子合成引擎 (`DailyFactorsSynthesizer`)
-  - 多源数据聚合（日线行情、复权因子、ST、停牌、涨跌停、每日指标）
-  - 自动缓存集成
-  - 单日/批量合成支持
-  - 完整的错误处理和容错机制
-- [√] TushareDataService 集成缓存
-  - 初始化时自动创建缓存实例
-  - API 调用前检查缓存
-- [√] 完整的文档和使用指南
-  - 使用指南：快速开始、API 参考、故障排除
-  - 实现细节：架构设计、性能对比、扩展指南
-  - 便利接口：`get_daily_factors()`, `update_factors_batch()`
-- 📊 性能指标：
-  - 缓存命中：0.1 秒（相比 API 调用 15-30 秒）
-  - 性能提升：**150-300 倍**（缓存命中场景）
-  - 增量更新效率：**10 倍**（90% 缓存命中率）
-- 🔧 扩展指南：
-  - 集成 StocksStore 获取基础因子
-  - 补全各个 _add_* 方法
-  - 自动调度更新
-  - 分布式缓存支持 (Redis)
-
-## 待办事项 (TODO)
-- [ ] 因子计算引擎 (`alpha/engine`)：需实现 RSI、MACD、KDJ 等基础因子
-- [ ] 评价模块 (`alpha/evaluation`)：因子评价、信息系数、IC、Rank IC
-- [ ] 遗传规划 (`alpha/gp`)：基于 DEAP 的因子自动挖掘
-- [ ] 机器学习 (`alpha/ml`)：LightGBM 集成
-- [ ] 回测框架 (`alpha/backtest`)：投资组合回测与风险评估
-
-## 最新完成 (2026-02-06)
-
-### 11. 换手率计算模块 - ✅ 完成于 2026-02-06
-- [√] 实现 `batch_calc_factor_turnover()` 方法 (仅计算 Top 桶换手率)
-  - [√] Rank 变化比例法：计算新进入 Top 的数量 / Top 总数
-  - [√] 信号滞后处理：避免未来数据泄露
-  - [√] 支持批量因子计算
-  - [√] 完整的错误处理和日志
-- [√] 实现 `batch_calc_factor_turnover_with_direction()` 方法 (智能方向选择)
-  - [√] 计算因子 IC（Spearman 相关系数）
-  - [√] 根据 IC 自动选择 Top/Btm 桶
-  - [√] 返回实际持仓的换手率
-  - [√] 包含方向指示和 IC 统计
-- [√] 诊断和优化
-  - [√] 识别并修复数据泄露问题
-  - [√] 明确两个版本的职责分工
-  - [√] 创建诊断测试脚本
-- [Test] turnover 计算 - ✓✓ Pass
-  - batch_calc_factor_turnover: 2/2 ✓ (Top 桶换手率计算)
-  - batch_calc_factor_turnover_with_direction: 2/2 ✓ (IC 方向判断 + 双桶选择)
-
-**使用场景:**
-```python
-# 快速筛选（仅 Top 桶）
-result = batch_calc_factor_turnover(df, factors=r"^factor_.*", n_bins=10)
-
-# 精确评估（根据 IC 选择 Top/Btm）
-result = batch_calc_factor_turnover_with_direction(
-    df, factors=r"^factor_.*", label_col="label_1d_ret", n_bins=10
-)
-```
-
-**关键改进:**
-- 💡 解决了之前不同版本换手率不一致的问题
-- 📊 支持 Rank 变化比例法（更准确）
-- 🔍 自动 IC 判断因子方向
-- ✅ 完整的类型提示和文档
-
----
-
-## 最新完成 (2026-01-26)
-
-### 10. AlphaInspect 因子生成与分析模块 - ✅ 完成于 2026-01-26
-- [√] 实现 `load_labeled_data()` 方法 (从 DataProvider 加载打标签数据)
-- [√] 实现 `generate_factor()` 方法 (Polars 原生因子计算)
-  - [√] 支持时序操作: `ts_min`, `ts_max`, `ts_mean`, `ts_std_dev`
-  - [√] 支持截面操作: `cs_rank`, `cs_zscore`
-  - [√] 支持基础算术: `+`, `-`, `*`, `/`, `**`
-- [√] 实现 `analyze_factor()` 方法 (完整因子分析流程)
-- [√] 实现 IC/RankIC 计算
-- [√] 实现因子质量评分 (0-100)
-- [√] 实现诊断建议生成
-- [√] 创建完整使用文档 (API 参考、快速指南、使用说明)
-- [√] 创建演示脚本
-- [√] 代码通过类型检查
-
-**示例用法:**
-```python
-inspector = AlphaInspect()
-data = inspector.load_labeled_data()
-df = inspector.generate_factor(data, "AMOUNT**2/ts_min(AMOUNT, 40)")
-report = inspector.analyze_factor("AMOUNT**2/ts_min(AMOUNT, 40)")
-inspector.print_report(report)
-```
-
-**文件清单:**
-- `alpha/evaluation/alpha_inspect.py` (603 行) - 核心实现
-- `scripts/alphainspect_demo.py` - 演示脚本
-- `docs/alphainspect_api_reference.md` - API 完整文档
-- `docs/alphainspect_quick_ref.md` - 快速参考卡片
-- `docs/ALPHAINSPECT_USAGE_GUIDE.md` - 详细使用指南
-- `output/reports/ALPHAINSPECT_IMPLEMENTATION.md` - 实现细节
-- `output/reports/ALPHAINSPECT_FINAL_SUMMARY.md` - 最终总结
-
-### 最近更新（2026-02-10）
-- [√] 修复 `TushareDataService` 中对 `settings` 的字段访问：统一使用 `TUSHARE_TOKEN` 和 `IS_VIP`（原先小写访问已修正）。
-- [√] 重构 Polars 日期兼容逻辑：在 `get_latest_date_from_warehouse` 中放弃 `pl.Date.as_py()`，改为使用标准库 `datetime.date`/`datetime` 检查和格式化，增加对 `str`、`pandas.Timestamp` 的兜底解析，解决类型检查警告并增强兼容性。
-- [√] 在 CLI 中新增 `data` 子命令（`src/alpha_factory/cli/data.py`），包含 `sync` 与 `update`，默认将异常直接抛给用户以便手动处理环境/依赖问题；并将 `data_app` 注册到主命令行（`cli/main.py`）。
-- [√] 优化依赖：`pyproject.toml` 添加/确认 `pyarrow>=14.0.0` 并将 HDF5 后端依赖指定为 `tables>=3.8.0`（便于本地/CI 环境安装）。
-- [√] 增加 CLI 工具辅助文件 `src/alpha_factory/cli/utils.py`（提供 `get_tushare_token` 与 Typer 日期回调 `validate_date_str`）。
-- [Test] 已在本地运行 smoke test：`uv run quant sync 20240101 --end-date 20240105`，数据分片同步与 Parquet 因子构建顺利完成（短区间验证通过）。
-
-
-```text
-Next steps:
-- 若需，创建 Pull Request 并在远端 CI 上跑完整构建与测试。
-- 在 README 或 docs 中补充关于安装 `tables`/`pyarrow` 在 macOS 上的注意事项（例如：优先使用 conda 或先安装 hdf5）。
-```
+## 待办 / 后续方向
+- [ ] 为 GP / 回测一致性对比补充回归测试（`scripts/compare_bt_engines.py`）。
+- [ ] 继续评估 `gp/generator.py`、`config/strategy.py` 的拆分收益。
+- [ ] 完善 `patch/deap_patch.py` 中的早停算法并补充测试。

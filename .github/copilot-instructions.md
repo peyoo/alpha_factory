@@ -8,7 +8,8 @@
   - 数据提供与构建: `src/alpha_factory/data_provider/`（核心: `data_provider.py`, `unified_factor_builder.py`）
   - 因子/评估: `src/alpha_factory/evaluation/`（单因子分析: `single/`）
   - 遗传编程 / 表达式生成: `src/alpha_factory/gp/`
-  - 回测脚本与示例: `scripts/`（例如 `script_single_factor_analysis.py`, `backtest_top_n.py`）
+  - 回测脚本与示例: `scripts/`（例如 `compare_bt_engines.py`、`demo_benchmark.py`）与 `examples/`
+  - 因子表达式库: `expression/`（alpha101、alpha191、jq_* 系列）
   - 测试: `tests/`（文件名格式 `test_*.py`）
 
 ## 代码风格与约定
@@ -39,7 +40,7 @@ AI 代理注意：在尝试运行命令前，先检查本仓库是否激活虚�
 - 所有非-trivial 更改必须配套测试（`tests/`），并使用小规模样本数据验证边界情形。
 
 ## 集成点与外部依赖
-- 数据源：仓库 `data/raw/` 包含 HDF 数据（示例: `daily.h5` 等），ETL 输出建议写入 `data/tmp_cache/warehouse/unified_factors/`。
+- 数据源：仓库 `data/raw/` 包含 HDF 数据（如 `daily.h5` 等），ETL 输出写入 `data/warehouse/unified_factors/{year}.parquet`，基准数据写入 `data/warehouse/benchmarks/`。
 - 报告/展示：`html_reports/` 存放自动化生成的可视化报告。
 
 ## 安全与敏感数据

@@ -53,6 +53,7 @@ runs/
 scratch/
 *.experiment
 *.tmp
+.claude/
 
 # === 宪法保护 (确保核心不被误删) ===
 !pyproject.toml
