@@ -13,7 +13,7 @@ from alpha_factory.config.strategy import StrategyConfig
 from alpha_factory.data_provider.data_provider import DataProvider
 from alpha_factory.evaluation.backtest.daily_evolving import backtest_daily_evolving
 from alpha_factory.evaluation.backtest.quick_daily import backtest_quick_daily
-from alpha_factory.cli.opt import _resolve_pool
+from alpha_factory.cli._loader import resolve_pool
 from alpha_factory.utils.schema import F
 
 console = Console()
@@ -27,7 +27,7 @@ _EXEC_PRICE_MAP = {"open": F.OPEN, "close": F.CLOSE, "vwap": F.VWAP}
 
 def main() -> None:
     cfg = StrategyConfig.from_yaml(YAML_PATH)
-    pool_instance = _resolve_pool(cfg.pool)
+    pool_instance = resolve_pool(cfg.pool)
     exec_price_col = _EXEC_PRICE_MAP.get(cfg.exe_price.strip().lower(), F.VWAP)
     factor_col = cfg.ranks[0].name  # s2 是单因子
 

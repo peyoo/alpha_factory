@@ -33,8 +33,9 @@
   - 清洗算子提取到 `data_provider/_data_cleaner.py`（`DataCleanerMixin`）；
   - 验收：全量测试与 ruff 通过。
 - [√] 文档同步：PRD 目录结构与流程、README、copilot 指引更新至实际代码。
+- [√] 回测引擎一致性回归测试：`tests/test_backtest_engine_consistency.py`（普通交易日与含停牌/涨跌停/池掩码两类场景，`backtest_daily_evolving` 与 `backtest_quick_daily` 的 NAV 误差 < 1e-8、交易笔数一致）；同时修复 `scripts/compare_bt_engines.py`、`scripts/debug_bt_divergence.py` 失效的 `_resolve_pool` 导入。
+- [√] 清理 `patch/deap_patch.py` 中未被引用的 `eaMuPlusLambda` 死代码（含早停 TODO），实际进化循环使用 `gp/ea.py:eaMuPlusLambda_NSGA2`。
+- [√] 拆分评估结论：`gp/generator.py` 各方法围绕 `GPDeapGenerator` 状态（toolbox、pset、HDF 缓存）高度耦合，`config/strategy.py` 的 `run_opt_trial` / `build_actions` 直接操作配置字段且为公共 API；两者拆分收益有限、接口变动风险高，**暂不拆分**。
 
 ## 待办 / 后续方向
-- [ ] 为 GP / 回测一致性对比补充回归测试（`scripts/compare_bt_engines.py`）。
-- [ ] 继续评估 `gp/generator.py`、`config/strategy.py` 的拆分收益。
-- [ ] 完善 `patch/deap_patch.py` 中的早停算法并补充测试。
+- [ ] 按需为 `gp/ea.py:eaMuPlusLambda_NSGA2` 的早停策略补充测试与可配置项。
