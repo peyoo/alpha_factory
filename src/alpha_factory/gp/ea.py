@@ -3,6 +3,19 @@ from deap import tools, algorithms
 from loguru import logger
 
 
+def _extract_monitor_score(record: dict, metric: str, index: int):
+    """从 stats.compile 的 record 中取出用于早停监控的标量分数。"""
+    if metric not in record:
+        return None
+    value = record[metric]
+    if isinstance(value, (tuple, list, np.ndarray)):
+        if index >= len(value):
+            return None
+        value = value[index]
+    value = float(value)
+    return None if np.isnan(value) else value
+
+
 def eaMuPlusLambda_NSGA2(
     population,
     toolbox,
@@ -17,6 +30,8 @@ def eaMuPlusLambda_NSGA2(
     early_stopping_rounds=15,
     delta=1e-4,
     generator=None,
+    early_stopping_metric="max",
+    early_stopping_index=0,
 ):
     """
     专门为 NSGA-II 优化的进化循环
@@ -103,19 +118,22 @@ def eaMuPlusLambda_NSGA2(
         if verbose:
             print(logbook.stream)
 
-        # 3. 优化后的早停逻辑 (监控验证集指标提升)
-        # 假设 stats 中记录了验证集的最高 ann_ret，存放在 record['max'] 的特定索引
-        # 这里以第一个目标作为监控主指标
-        current_score = record["max"][0] if "max" in record else 0
+        # 3. 早停逻辑：监控 stats 中指定指标（默认 max 的第 0 个目标）的改进
+        if early_stopping_rounds and early_stopping_rounds > 0:
+            current_score = _extract_monitor_score(
+                record, early_stopping_metric, early_stopping_index
+            )
+            if current_score is not None:
+                if current_score > (best_valid_score + delta):
+                    best_valid_score = current_score
+                    stagnation_counter = 0
+                else:
+                    stagnation_counter += 1
 
-        if current_score > (best_valid_score + delta):
-            best_valid_score = current_score
-            stagnation_counter = 0
-        else:
-            stagnation_counter += 1
-
-        if stagnation_counter >= early_stopping_rounds:
-            print(f"Early Stopping: 指标已连续 {early_stopping_rounds} 代无实质提升。")
-            break
+                if stagnation_counter >= early_stopping_rounds:
+                    print(
+                        f"Early Stopping: 指标已连续 {early_stopping_rounds} 代无实质提升。"
+                    )
+                    break
 
     return population, logbook

@@ -156,6 +156,11 @@ class GPDeapGenerator(object):
             "expression_formula", "expression"
         )  # 预定义种子公式列表
         self.max_seed = config.get("max_seed", 0)  # 最大种子注入数量，默认0不注入
+        # 早停配置：连续多少代无提升则停止（<=0 关闭）
+        self.early_stopping_rounds = config.get("early_stopping_rounds", 15)
+        self.early_stopping_delta = config.get("early_stopping_delta", 1e-4)
+        self.early_stopping_metric = config.get("early_stopping_metric", "max")
+        self.early_stopping_index = config.get("early_stopping_index", 0)
 
         # 缓存本轮实验的适应度结果，避免重复计算
         self.fitness_cache = {}
@@ -392,6 +397,10 @@ class GPDeapGenerator(object):
             halloffame=hof,
             verbose=True,
             generator=self,
+            early_stopping_rounds=self.early_stopping_rounds,
+            delta=self.early_stopping_delta,
+            early_stopping_metric=self.early_stopping_metric,
+            early_stopping_index=self.early_stopping_index,
         )
 
         logger.info(f"✨ GP 进化完成 | 最终种群: {len(pop)} | 名人堂: {len(hof)}")
