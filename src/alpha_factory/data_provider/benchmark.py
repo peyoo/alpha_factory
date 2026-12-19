@@ -2,6 +2,7 @@ import ast
 import hashlib
 import inspect
 from abc import abstractmethod, ABC
+from dataclasses import dataclass, field
 from datetime import date, timedelta, datetime
 from pathlib import Path
 from typing import Optional, List
@@ -17,24 +18,38 @@ from alpha_factory.data_provider.trade_calendar_manager import TradeCalendarMana
 DEFAULT_BENCHMARK_START_DATE = date(2017, 1, 1)
 
 
+@dataclass
+class Feature:
+    FID: str  # 因子ID，唯一标识一个因子，例如 "momentum_5d"、"volatility_20d" 等
+    dtype: (
+        pl.DataType
+    )  # 数据类型，使用 Polars 的 DataType 定义，例如 pl.Float32、pl.Date 等
+    lookback_period: int = 0  # 回溯期，单位为交易日，表示计算该因子需要回溯多少个交易日的数据，例如 0 表示仅使用当天数据，5 表示需要回溯5个交易日的数据
+    formula: Optional[str] = (
+        None  # 计算公式，供评估层择时计算使用，格式为字符串表达式，例如 "col1 + col2 * 0.5"
+    )
+    description: Optional[str] = None  # 因子描述信息
+    dependencies: List[str] = field(default_factory=list)  # 依赖的其他 FID 列表
+
+
 class FactorsLibrary(ABC):
     """
     因子库基类
     """
 
-    _registry: dict[str, type["FactorsLibrary"]] = {}
+    _library_registry: dict[str, type["FactorsLibrary"]] = {}
 
     name: str = None  # 因子库名称
 
     factors_file_dir: Path = None  # 因子数据文件存储目录，子类可覆盖以指定不同目录
 
-    schema: dict[str, pl.DataType] = None  # 子类可定义自己的数据结构
+    schema: list[Feature] = None  # 子类可定义自己的数据结构
 
     def __init_subclass__(cls, **kwargs):
-        """子类定义时自动注册到 _registry"""
+        """子类定义时自动注册到 _library_registry"""
         super().__init_subclass__(**kwargs)
         if not getattr(cls, "__abstractmethods__", None):
-            FactorsLibrary._registry[cls.__name__] = cls
+            FactorsLibrary._library_registry[cls.__name__] = cls
             logger.debug(f"✓ 注册 FactorsLibrary: {cls.__name__}")
 
     @classmethod
@@ -44,7 +59,7 @@ class FactorsLibrary(ABC):
         Returns:
             dict: {class_name: class_type}，例如 {"HS300Benchmark": HS300Benchmark, ...}
         """
-        return cls._registry.copy()
+        return cls._library_registry.copy()
 
     def __init__(self):
         self.meta = (
