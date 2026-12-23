@@ -8,7 +8,7 @@ import polars as pl
 from alpha_factory.utils.schema import F
 
 
-def _softmax_weights(x: np.ndarray) -> np.ndarray:
+def softmax_weights(x: np.ndarray) -> np.ndarray:
     """将任意实数向量映射为正权重，且 sum=1（softmax）。"""
     e = np.exp(x - x.max())
     return e / e.sum()
@@ -260,7 +260,7 @@ class FactorsRankComposite(FactorsComposite):
             raw = np.array(
                 [self.trial.suggest_float(f"w_{col}", 0.0, 1.0) for col in cols]
             )
-            resolved_weights = _softmax_weights(raw).tolist()
+            resolved_weights = softmax_weights(raw).tolist()
         else:
             # 普通模式：使用预设权重字典并归一化
             resolved_weights = [float(self.weights.get(col, 0.0)) for col in cols]

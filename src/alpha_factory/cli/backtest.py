@@ -7,7 +7,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from alpha_factory.config.strategy import StrategyConfig
+from alpha_factory.config.strategy import COMPOSITE_COL, StrategyConfig
 from alpha_factory.data_provider.data_provider import DataProvider
 from alpha_factory.evaluation.backtest.quick_daily import backtest_quick_daily
 from alpha_factory.evaluation.backtest.utils import generate_and_open_report
@@ -227,16 +227,12 @@ def _run_bt_from_yaml(
 
     # 确定因子列名和方向（单/多因子自动判断）
     if len(cfg.ranks) == 1:
-        from alpha_factory.cli.opt import _COMPOSITE_COL
-
         factor_col = cfg.ranks[0].name
         mode_label = "单因子"
     else:
-        from alpha_factory.cli.opt import _COMPOSITE_COL
-
         # build_actions() 已在 actions 管道中包含 FactorsRankComposite 合成步骤，
         # load_pool_data 执行后 COMPOSITE_OPT 列已存在于 df 中。
-        factor_col = _COMPOSITE_COL
+        factor_col = COMPOSITE_COL
         mode_label = f"多因子 ({len(cfg.ranks)} 因子)"
 
     console.print(

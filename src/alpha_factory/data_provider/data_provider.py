@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 from expr_codegen import codegen_exec
 
 
-from alpha_factory.data_provider import TushareDataService
+from alpha_factory.data_provider.tushare_service import TushareDataService
 from alpha_factory.data_provider.action import FactorsAction
 from alpha_factory.data_provider.pool import PoolUniverse
 from alpha_factory.data_provider.stock_assets_manager import StockAssetsManager

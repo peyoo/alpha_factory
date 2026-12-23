@@ -10,6 +10,9 @@ from pydantic import BaseModel, Field, model_validator
 
 from alpha_factory.utils.schema import F
 
+# 多因子策略加权合成后的列名（与 raw weight 优化的列名保持一致）
+COMPOSITE_COL = "COMPOSITE_OPT"
+
 
 class AutoNameGenerator:
     """为因子列、过滤条件等生成全局唯一名称，格式 ``{prefix}{n}``。"""
@@ -284,7 +287,6 @@ class StrategyConfig(BaseModel):
         import polars as pl
         from alpha_factory.data_provider.action import FactorsRankComposite
         from alpha_factory.data_provider.actions import And, Or
-        from alpha_factory.cli.opt import _COMPOSITE_COL
 
         df: pl.DataFrame = base_df
 
@@ -317,7 +319,7 @@ class StrategyConfig(BaseModel):
 
         df = FactorsRankComposite(
             factors=self.factor_names,
-            name=_COMPOSITE_COL,
+            name=COMPOSITE_COL,
             opt=True,
             trial=trial,
             use_rank=False,
@@ -351,7 +353,6 @@ class StrategyConfig(BaseModel):
             FactorsRankComposite,
         )
         from alpha_factory.data_provider.actions import And, Or
-        from alpha_factory.cli.opt import _COMPOSITE_COL
 
         actions: List = []
         names = lambda filters: [f.name for f in filters if f.expression.strip()]  # noqa: E731
@@ -368,7 +369,7 @@ class StrategyConfig(BaseModel):
             weights = {n: float(w) for n, w in zip(fnames, self.factor_weights)}
             actions.append(
                 FactorsRankComposite(
-                    factors=fnames, name=_COMPOSITE_COL, weights=weights, use_rank=False
+                    factors=fnames, name=COMPOSITE_COL, weights=weights, use_rank=False
                 )
             )
 
@@ -406,7 +407,7 @@ class StrategyConfig(BaseModel):
                 CLOSE`` 及 ``factor_col`` 列。数据加载方式参考
                 ``quant bt``（``DataProvider.load_pool_data`` + ``build_actions``）。
             factor_col: 用于排名的因子列名。单因子策略可省略（自动取
-                ``ranks[0].name``）；多因子策略须与 ``_COMPOSITE_COL`` 保持一致。
+                ``ranks[0].name``）；多因子策略须与 ``COMPOSITE_COL`` 保持一致。
             ascending: 排名方向，默认 ``False``（值越大排名越靠前）。
             include_open: 末尾仍持仓的交易是否纳入结果（sell_date 等字段为
                 ``null``）。
@@ -428,7 +429,7 @@ class StrategyConfig(BaseModel):
         if factor_col is None:
             if len(self.ranks) != 1:
                 raise ValueError(
-                    "多因子策略须显式传入 factor_col（通常为 _COMPOSITE_COL）"
+                    "多因子策略须显式传入 factor_col（通常为 COMPOSITE_COL）"
                 )
             factor_col = self.ranks[0].name
 

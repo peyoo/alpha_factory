@@ -32,9 +32,8 @@ from rich.table import Table
 
 from alpha_factory.cli._loader import resolve_pool
 from alpha_factory.cli._trades_html import _generate_html_report
-from alpha_factory.cli.opt import _COMPOSITE_COL
 from alpha_factory.cli.utils import resolve_yaml_path
-from alpha_factory.config.strategy import StrategyConfig
+from alpha_factory.config.strategy import COMPOSITE_COL, StrategyConfig
 from alpha_factory.data_provider.data_provider import DataProvider
 from alpha_factory.utils.schema import F
 
@@ -202,7 +201,7 @@ def quant_trades(
         console.print(f"[dim]计算特征因子：{feat_col_names}...[/dim]")
         df = dp.eval_exprs_on_df(df, feat_codegen_exprs)
 
-    factor_col = cfg.ranks[0].name if len(cfg.ranks) == 1 else _COMPOSITE_COL
+    factor_col = cfg.ranks[0].name if len(cfg.ranks) == 1 else COMPOSITE_COL
 
     # --- 生成潜在交易（仅已平仓）---
     console.print("[dim]生成潜在交易...[/dim]")

@@ -1,21 +1,20 @@
 # 项目进度 (Project Progress)
 
 ## 状态总览
-* **最后更新**: 2026-12-19
-* **当前阶段**: 数据层、评估层、挖掘层、ML 层与 CLI 均已成型；`uv run pytest -q` 共 171 个测试全部通过，`ruff check` 无错误。
+* **最后更新**: 2026-12-23
+* **当前阶段**: 数据层、评估层、挖掘层、ML 层与 CLI 均已成型；`uv run pytest -q` 共 181 个测试全部通过，`ruff check` 无错误。
 
 ## 架构现状（src-layout）
 - `src/alpha_factory/cli/`：Typer 入口 `quant`（`main.py`），子命令 `sync / eval / evals / bt / pure / gp / group / ml / opt / trades / clean / status`。
 - `src/alpha_factory/config/`：Pydantic 策略与表达式条件配置（`strategy.py`、`base.py`）。
-- `src/alpha_factory/data_provider/`：`DataProvider` 门面、`UnifiedFactorBuilder`（清洗逻辑拆至 `_data_cleaner.py`）、`TushareDataService`、`HDF5CacheManager`、股票池 `pool.py`、标签 `label.py`、基准 `benchmark.py` + `benchmarks/{hs300,micro_cap}.py`、因子动作 `action.py` + `actions/`（rank / and / or / ortho / pre_process）、`joins/`。
+- `src/alpha_factory/data_provider/`：`DataProvider` 门面、`UnifiedFactorBuilder`（清洗逻辑拆至 `_data_cleaner.py`）、`TushareDataService`、`HDF5CacheManager`、股票池 `pool.py`、标签 `label.py`、基准 `benchmark.py` + `benchmarks/{hs300,micro_cap}.py`、因子动作 `action.py` + `actions/`（and / or / ortho / pre_process_actions）。
 - `src/alpha_factory/evaluation/`：
   - `single/`：单因子分析、分位指标、换手衰减；
   - `batch/`：`full_metrics`、`ic_summary`、`ic_decay`、`turnover_decay`、`overlap`、`cluster`；
-  - `backtest/`：`quick_daily.py`、`daily_evolving.py`、`period.py`、`utils.py`；
-  - `analysis/`：收益与交易分析。
-- `src/alpha_factory/gp/`：DEAP 遗传编程（`GPDeapGenerator`、原语、依赖分析、EA）。
-- `src/alpha_factory/ml/`：LightGBM 时序交叉验证（`gbm.py`）与降维（`dim_reduction.py`）。
-- `src/alpha_factory/polars/`：截面算子 `cs.py`、中性化 `neutralize.py`。
+  - `backtest/`：`quick_daily.py`、`daily_evolving.py`、`utils.py`。
+- `src/alpha_factory/gp/`：DEAP 遗传编程（`GPDeapGenerator`、依赖分析、EA）。
+- `src/alpha_factory/ml/`：降维（`dim_reduction.py`）。
+- `src/alpha_factory/polars/`：截面算子 `cs.py`。
 - `src/alpha_factory/patch/`：DEAP / expr_codegen 补丁。
 
 ## 数据与表达式
@@ -26,7 +25,8 @@
 ## 近期完成（2026-04 ~ 2026-12）
 - [√] 基准数据系统：`Benchmark` 基类、`HS300Benchmark`、`MicroCapBenchmark`，支持增量同步与统计指标加载，详见 `docs/BENCHMARK_GUIDE.md`。
 - [√] 引入 `Feature` dataclass 描述因子库 schema，`FactorsLibrary.schema` 改为 `list[Feature]`，注册表重命名为 `_library_registry`。
-- [√] 新增逻辑 AND/OR 动作、对称正交化（`actions/ortho.py`）与预处理器（`actions/pre_processor.py`、`pre_process_actions.py`）。
+- [√] 新增逻辑 AND/OR 动作、对称正交化（`actions/ortho.py`）与预处理器（`actions/pre_process_actions.py`）。
+- [√] 结构清理：将 `COMPOSITE_COL` 移入 `config/strategy.py` 消除 config→cli 循环依赖；删除未被引用的死模块（`gp/primitives.py`、`gp/ts_generator.py`、`evaluation/backtest/period.py`、`joins/`、`pools/`、`market/` 等约 1758 行）；合并重复的 softmax 实现；移除与 pyproject 重复的 `ruff.toml`；演示脚本移至 `examples/`。
 - [√] 重构优化（`docs/plans/2026-04-08-重构优化*.md`）：
   - 提取 `cli/_loader.py` 统一 pool 解析与 DataProvider 加载；
   - 拆分 `cli/trades.py` 为 `trades.py` + `_trades_viz.py` + `_trades_html.py`；

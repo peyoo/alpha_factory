@@ -25,7 +25,8 @@ from loguru import logger
 
 from alpha_factory.cli._loader import resolve_pool
 from alpha_factory.cli.utils import resolve_yaml_path
-from alpha_factory.config.strategy import FactorRank, StrategyConfig
+from alpha_factory.config.strategy import COMPOSITE_COL, FactorRank, StrategyConfig
+from alpha_factory.data_provider.action import softmax_weights
 from alpha_factory.data_provider.data_provider import DataProvider
 from alpha_factory.data_provider.pool import PoolUniverse
 from alpha_factory.evaluation.backtest.quick_daily import backtest_quick_daily
@@ -34,18 +35,10 @@ from alpha_factory.utils.schema import F
 
 console = Console()
 
-_COMPOSITE_COL = "COMPOSITE_OPT"
-
 
 # ---------------------------------------------------------------------------
 # Math helpers
 # ---------------------------------------------------------------------------
-
-
-def softmax_weights(x: np.ndarray) -> np.ndarray:
-    """将任意实数向量映射为正权重，且 sum=1（softmax）。"""
-    e = np.exp(x - x.max())
-    return e / e.sum()
 
 
 def auto_fill_directions(
@@ -300,7 +293,7 @@ def quant_opt(
             df_trial = cfg.run_opt_trial(trial, dp, base_df)
             result = backtest_quick_daily(
                 df_input=df_trial,
-                factor_col=_COMPOSITE_COL,
+                factor_col=COMPOSITE_COL,
                 n_buy=cfg.hold_num,
                 sell_rank=cfg.sell_rank,
                 cost_rate=cfg.cost,

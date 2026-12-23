@@ -8,7 +8,7 @@
   - 配置: `config/`（`strategy.py`、`base.py` 的 `settings`）
   - 数据层: `data_provider/`（`data_provider.py`、`unified_factor_builder.py`、`_data_cleaner.py`、`benchmark.py` + `benchmarks/`、`actions/`）
   - 评估/回测: `evaluation/`（`single/`、`batch/`、`backtest/`、`analysis/`）
-  - 挖掘/ML: `gp/`（DEAP 遗传编程）、`ml/`（LightGBM、降维）
+  - 挖掘/ML: `gp/`（DEAP 遗传编程）、`ml/`（因子降维）
   - 算子/补丁/工具: `polars/`、`patch/`、`utils/`（列名常量 `F` 在 `utils/schema.py`）
 - 表达式库: `expression/`；开发脚本: `scripts/`、`examples/`；测试: `tests/test_*.py`
 - 数据与产物（已 gitignore）: `data/raw/`、`data/warehouse/`、`output/`、`html_reports/`
