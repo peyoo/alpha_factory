@@ -176,6 +176,59 @@ class TestBenchmarkIntegration:
             assert schema["ret"] == pl.Float32
 
 
+class TestRegistryContract:
+    """抽象类注册过滤与 Benchmark/FactorsLibrary 契约测试"""
+
+    def test_abstract_benchmark_not_registered(self):
+        from alpha_factory.data_provider.benchmark import Benchmark
+
+        benchmarks = Benchmark.list_all_benchmarks()
+        assert "Benchmark" not in benchmarks
+
+    def test_benchmark_registry_only_contains_concrete_subclasses(self):
+        from alpha_factory.data_provider.benchmark import Benchmark
+
+        for name, cls in Benchmark.list_all_benchmarks().items():
+            assert issubclass(cls, Benchmark), name
+            assert not getattr(cls, "__abstractmethods__", set()), name
+
+    def test_factors_library_registry_skips_abstract_subclass(self):
+        from abc import abstractmethod
+
+        from alpha_factory.data_provider.benchmark import FactorsLibrary
+
+        class _AbstractLib(FactorsLibrary):
+            @abstractmethod
+            def compute(self):
+                raise NotImplementedError
+
+        class _ConcreteLib(_AbstractLib):
+            def compute(self):
+                return 1
+
+            def update(self, start, end, rebuild=False):
+                return None
+
+            def load(self, start=None, end=None, cols=None):
+                return pl.LazyFrame()
+
+        try:
+            registry = FactorsLibrary.list_all_libraries()
+            assert "_AbstractLib" not in registry
+            assert registry.get("_ConcreteLib") is _ConcreteLib
+        finally:
+            FactorsLibrary._library_registry.pop("_ConcreteLib", None)
+
+    def test_benchmark_update_accepts_end_date_keyword(self):
+        import inspect
+
+        bench = HS300Benchmark()
+        sig = inspect.signature(bench.update)
+        assert "end_date" in sig.parameters
+        # update(end_date=...) 是 sync 流程调用的公共契约（只校验签名，不真正拉数）
+        sig.bind(end_date=date(2024, 1, 1))
+
+
 if __name__ == "__main__":
     # 运行基础检查
     print("运行 Benchmark 基础测试...")

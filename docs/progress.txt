@@ -27,6 +27,7 @@
 - [√] 引入 `Feature` dataclass 描述因子库 schema，`FactorsLibrary.schema` 改为 `list[Feature]`，注册表重命名为 `_library_registry`。
 - [√] 新增逻辑 AND/OR 动作、对称正交化（`actions/ortho.py`）与预处理器（`actions/pre_process_actions.py`）。
 - [√] 结构清理：将 `COMPOSITE_COL` 移入 `config/strategy.py` 消除 config→cli 循环依赖；删除未被引用的死模块（`gp/primitives.py`、`gp/ts_generator.py`、`evaluation/backtest/period.py`、`joins/`、`pools/`、`market/` 等约 1758 行）；合并重复的 softmax 实现；移除与 pyproject 重复的 `ruff.toml`；演示脚本移至 `examples/`。
+- [√] P0 修复：CI 改为运行全量 pytest + ruff；`Benchmark` 与 `FactorsLibrary` 解耦并修复抽象类被误注册（`_has_abstract_methods`）；移除 `sync_data` 中重复的 `_update_all_benchmarks` 调用；同步路径元数据/基准失败统一抛出 `DataSyncError`（不再仅告警继续）。
 - [√] 重构优化（`docs/plans/2026-04-08-重构优化*.md`）：
   - 提取 `cli/_loader.py` 统一 pool 解析与 DataProvider 加载；
   - 拆分 `cli/trades.py` 为 `trades.py` + `_trades_viz.py` + `_trades_html.py`；

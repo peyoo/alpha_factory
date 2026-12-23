@@ -94,12 +94,13 @@ class TushareDataService:
         """
         全量同步主入口：按天打包同步所有分片（已适配长连接优化）
         """
-        # 1. 前置元数据同步
+        # 1. 前置元数据同步（失败视为致命错误，避免在元数据不完整的基础上继续同步）
         try:
             self.calendar.sync_from_tushare()
             self.assets_mgr.sync_from_tushare()
         except Exception as e:
-            logger.warning(f"元数据同步告警: {e}")
+            logger.error(f"❌ 元数据同步失败: {e}")
+            raise DataSyncError(f"元数据同步失败: {e}") from e
 
         # 2. 确定 end_date：如果为 None，智能查找最新可用数据
         if end_date is None:
@@ -112,10 +113,10 @@ class TushareDataService:
         start_dt = datetime.strptime(start_date, "%Y%m%d").date()
         end_dt = datetime.strptime(end_date, "%Y%m%d").date()
         trade_days = self.calendar.get_trade_days(start_dt, end_dt)
-        self._update_all_benchmarks(end_dt)
 
         if not trade_days:
             logger.warning(f"⚠️ {start_date} ~ {end_date} 之间无交易日")
+            self._update_all_benchmarks(end_dt)
             return
 
         total = len(trade_days)
@@ -169,7 +170,7 @@ class TushareDataService:
                 # 提取错误信息，避免路径等特殊字符导致的 Rich markup 错误
                 error_msg = str(e)[:200]  # 截断过长的错误信息，去掉文件路径等
                 logger.error(f"❌ {class_name} 更新失败: {error_msg}")
-                raise RuntimeError(
+                raise DataSyncError(
                     f"{class_name} 更新失败: {error_msg}"
                 ) from e  # 失败则抛出异常，中断 sync 命令
 
@@ -495,7 +496,7 @@ class TushareDataService:
 
             except Exception as e:
                 logger.error(f"❌ {date_str} {source} 异常: {e}")
-                raise DataSyncError(f"API 中断: {source}")
+                raise DataSyncError(f"API 中断: {source}: {e}") from e
 
     def _find_latest_available_date(self, lookback_days: int = 10) -> str:
         """

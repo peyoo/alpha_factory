@@ -30,6 +30,9 @@ jobs:
         # 加上重试机制，防止 Windows 环境下网络抽风
         run: uv sync --frozen --all-extras --dev
 
-      - name: Run Tests (Smoke)
-        # 无论在什么平台，都执行一致的测试逻辑
-        run: uv run pytest tests/test_src_layout_smoke.py
+      - name: Lint
+        run: uv run ruff check src tests scripts examples
+
+      - name: Run Tests
+        # 无论平台都执行全量测试
+        run: uv run pytest -q

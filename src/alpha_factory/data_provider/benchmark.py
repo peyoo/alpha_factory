@@ -32,6 +32,18 @@ class Feature:
     dependencies: List[str] = field(default_factory=list)  # 依赖的其他 FID 列表
 
 
+def _has_abstract_methods(cls: type) -> bool:
+    """判断类是否仍有未实现的抽象方法。
+
+    ABCMeta 在 __init_subclass__ 之后才写入 __abstractmethods__，
+    因此这里直接检查属性上的 __isabstractmethod__ 标记。
+    """
+    return any(
+        getattr(getattr(cls, name, None), "__isabstractmethod__", False)
+        for name in dir(cls)
+    )
+
+
 class FactorsLibrary(ABC):
     """
     因子库基类
@@ -46,9 +58,9 @@ class FactorsLibrary(ABC):
     schema: list[Feature] = None  # 子类可定义自己的数据结构
 
     def __init_subclass__(cls, **kwargs):
-        """子类定义时自动注册到 _library_registry"""
+        """子类定义时自动注册到 _library_registry（跳过抽象类）"""
         super().__init_subclass__(**kwargs)
-        if not getattr(cls, "__abstractmethods__", None):
+        if not _has_abstract_methods(cls):
             FactorsLibrary._library_registry[cls.__name__] = cls
             logger.debug(f"✓ 注册 FactorsLibrary: {cls.__name__}")
 
@@ -166,46 +178,7 @@ class FactorsLibrary(ABC):
         return self.factors_file_dir / f"{self.name}_meta.yaml"
 
 
-class FactorsJoin(ABC):
-    """因子库Join基类
-
-    定义了因子库之间的join接口，支持在因子表达式中将多个因子库的数据按日期进行join。
-
-    并挑选待输出的因子列
-    """
-
-    # def __init__(self,factors:FactorsLibrary):
-    #     self.factors = factors
-
-    @abstractmethod
-    def join(self, lf: pl.LazyFrame) -> pl.LazyFrame:
-        """将当前因子库的数据 join 到输入的 LazyFrame 中
-
-        Args:
-            lf: 输入的 LazyFrame，至少包含 DATE 列
-
-        Returns:
-            join 后的 LazyFrame，包含原有列 + 当前因子库的列
-        """
-        return lf
-
-    def final_cols(self) -> List[str]:
-        """返回最终输出的因子列列表，供评估层择时计算使用
-
-        默认实现返回 join 后的所有列，子类可Override以指定特定的列
-        """
-        return []  # 默认返回 None，表示使用 join 后的所有列
-
-    def all_cols(self) -> List[str]:
-        """返回中间计算的因子列列表，供评估层择时计算使用
-
-        默认实现返回 None，表示不区分中间列和最终列
-        一般不用区分中间列和最终列，除非某些列仅用于计算但不直接参与择时评估。
-        """
-        return []  # 默认返回 None，表示不区分中间列和最终列
-
-
-class Benchmark(FactorsLibrary):
+class Benchmark(ABC):
     """基准时间序列管理器
 
     存储结构：Parquet (DATE: Date, ret: Float32)
@@ -215,9 +188,9 @@ class Benchmark(FactorsLibrary):
     _benchmark_registry: dict[str, type["Benchmark"]] = {}
 
     def __init_subclass__(cls, **kwargs):
-        """子类定义时自动注册到 Benchmark 专用注册表"""
+        """子类定义时自动注册到 Benchmark 专用注册表（跳过抽象类）"""
         super().__init_subclass__(**kwargs)
-        if cls.__name__ != "Benchmark":
+        if not _has_abstract_methods(cls):
             Benchmark._benchmark_registry[cls.__name__] = cls
             logger.debug(f"✓ 注册 Benchmark: {cls.__name__}")
 
@@ -247,7 +220,7 @@ class Benchmark(FactorsLibrary):
             )
             return result
         except Exception as e:
-            logger.debug(f"读取 {self.name} 最大日期失败: {e}")
+            logger.warning(f"读取 {self.name} 最大日期失败，将按全量重建处理: {e}")
             return None
 
     def update(self, end_date: Optional[date] = None) -> None:

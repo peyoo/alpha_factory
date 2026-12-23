@@ -106,9 +106,34 @@ class TestSyncBenchmarkIntegration:
                         service = TushareDataService()
                         service.sync_data("20260408", "20260408")
 
-                        # 验证 Benchmark.update() 被调用
-                        mock_instance_1.update.assert_called()
-                        mock_instance_2.update.assert_called()
+                        # 验证 Benchmark.update() 被调用且只调用一次（无重复更新）
+                        mock_instance_1.update.assert_called_once()
+                        mock_instance_2.update.assert_called_once()
+
+    @patch("alpha_factory.data_provider.tushare_service.Benchmark.list_all_benchmarks")
+    def test_sync_data_raises_on_metadata_sync_failure(self, mock_list_all):
+        """元数据同步失败应抛出 DataSyncError，而不是仅告警后继续"""
+        from alpha_factory.data_provider.tushare_service import DataSyncError
+
+        mock_list_all.return_value = {}
+        with patch("alpha_factory.data_provider.tushare_service.HDF5CacheManager"):
+            with patch(
+                "alpha_factory.data_provider.tushare_service.TradeCalendarManager"
+            ) as mock_cal:
+                with patch(
+                    "alpha_factory.data_provider.tushare_service.StockAssetsManager"
+                ):
+                    with patch(
+                        "alpha_factory.data_provider.tushare_service.UnifiedFactorBuilder"
+                    ):
+                        mock_cal_instance = Mock()
+                        mock_cal.return_value = mock_cal_instance
+                        mock_cal_instance.sync_from_tushare.side_effect = RuntimeError(
+                            "网络失败"
+                        )
+                        service = TushareDataService()
+                        with pytest.raises(DataSyncError, match="元数据同步失败"):
+                            service.sync_data("20260408", "20260408")
 
     @patch(
         "alpha_factory.data_provider.tushare_service.TushareDataService._sync_single_day_bundle"
